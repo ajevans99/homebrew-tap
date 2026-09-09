@@ -1,6 +1,6 @@
 cask "orchard" do
-  version "1.0.0"
-  sha256 "0c8617f253f36dd90d791da12c1526fc058ec036bd611fbe3cd1f19707bb8da1"
+  version "1.1.0"
+  sha256 "1a12cc186afd389eb04c4368df9c561f2a63a4e297a07b0e3dfc939a749f0c52"
 
   url "https://github.com/ajevans99/orchard/releases/download/v#{version}/Orchard-v#{version}-macOS.zip"
   name "Orchard"
