@@ -4,8 +4,10 @@ Install these Mac apps with [Homebrew](https://brew.sh):
 
 | App | Command | Needs |
 |---|---|---|
+| [Bracket](https://ajevans.dev/bracket/): view, edit, and check JSON | `brew install --cask ajevans99/tap/bracket` | macOS 27, Apple silicon |
 | [Orchard](https://ajevans.dev/orchard/): name, color, and find windows | `brew install --cask ajevans99/tap/orchard` | macOS 14 or later |
 | [Podcast Transfer](https://ajevans.dev/podcast-transfer/): copy podcast episodes to any device | `brew install --cask ajevans99/tap/podcast-transfer` | macOS 14 or later |
+| [Tablet](https://ajevans.dev/tablet/): browse and query SQLite databases | `brew install --cask ajevans99/tap/tablet` | macOS 27, Apple silicon |
 
 Orchard’s cask also installs the `orchard` command-line tool.
 
