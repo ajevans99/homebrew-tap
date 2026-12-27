@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 cask "podcast-transfer" do
-  version "2.0.0"
-  sha256 "4e7b6d7ecf5a905ce5f9db57cf389bebb225688b2821a51eb1cde05370546740"
+  version "2.0.1"
+  sha256 "a32b3b7d6901a127e7692b67b02716196139ec48a5d312d52cfbc960d25d6ae5"
 
   url "https://github.com/ajevans99/podcast-transfer/releases/download/v#{version}/PodcastTransfer.dmg"
   name "Podcast Transfer"
