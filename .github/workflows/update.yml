@@ -39,8 +39,9 @@ jobs:
       - name: Compare each cask with its app's latest release
         id: find
         run: |
-          mapfile -t changed < <(Scripts/update.sh)
-          echo "casks=$(Scripts/matrix.sh "${changed[@]}")" >> "$GITHUB_OUTPUT"
+          changed=$(Scripts/update.sh)
+          read -ra names <<<"${changed//$'\n'/ }"
+          echo "casks=$(Scripts/matrix.sh "${names[@]}")" >> "$GITHUB_OUTPUT"
           git checkout --quiet -- Casks
 
       # GitHub turns off schedules in public repositories that nobody has changed for 60 days.
