@@ -30,11 +30,47 @@ jobs:
     name: Lint tap
     runs-on: macos-26
     timeout-minutes: 15
+    outputs:
+      casks: ${{ steps.casks.outputs.casks }}
     steps:
       - name: Set up Homebrew
-        uses: Homebrew/actions/setup-homebrew@a657b8b0cd35d0f65cce41fce9b24cf054b49869 # 2026.08.24.1
+        uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
         with:
           token: ${{ github.token }}
 
       - name: Check tap syntax
         run: brew test-bot --tap "${GITHUB_REPOSITORY}" --only-tap-syntax
+
+      - name: Check the scripts
+        run: |
+          cd "$(brew --repository ajevans99/tap)"
+          for script in Scripts/*.sh; do bash -n "$script"; done
+
+      - name: List the casks
+        id: casks
+        run: |
+          cd "$(brew --repository ajevans99/tap)"
+          names=(Casks/*.rb); names=("${names[@]#Casks/}"); names=("${names[@]%.rb}")
+          echo "casks=$(Scripts/matrix.sh "${names[@]}")" >> "$GITHUB_OUTPUT"
+
+  install:
+    name: Install ${{ matrix.cask }}
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.lint.outputs.casks) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
+        with:
+          token: ${{ github.token }}
+
+      - name: Install it, check it, and uninstall it
+        env:
+          CASK: ${{ matrix.cask }}
+        run: |
+          cd "$(brew --repository ajevans99/tap)"
+          Scripts/check.sh "$CASK"
