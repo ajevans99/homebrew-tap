@@ -1,0 +1,98 @@
+name: Update casks
+
+# Points each cask at its app's latest GitHub release. A new version is installed and checked before
+# it's published here. The apps' repositories need no access to this one.
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: "update-${{ github.ref }}"
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash -xeuo pipefail {0}
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  HOMEBREW_NO_ENV_HINTS: 1
+
+jobs:
+  find:
+    name: Look for new releases
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      casks: ${{ steps.find.outputs.casks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compare each cask with its app's latest release
+        id: find
+        run: |
+          mapfile -t changed < <(Scripts/update.sh)
+          echo "casks=$(Scripts/matrix.sh "${changed[@]}")" >> "$GITHUB_OUTPUT"
+          git checkout --quiet -- Casks
+
+      # GitHub turns off schedules in public repositories that nobody has changed for 60 days.
+      - name: Keep the schedule on
+        run: |
+          if [ "$(git log -1 --format=%ct)" -lt "$(date -d '50 days ago' +%s)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --quiet --allow-empty -m "Keep the update schedule on"
+            git push --quiet origin "HEAD:$GITHUB_REF_NAME"
+          fi
+
+  update:
+    name: Update ${{ matrix.cask }}
+    needs: find
+    if: needs.find.outputs.casks != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include: ${{ fromJSON(needs.find.outputs.casks) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      CASK: ${{ matrix.cask }}
+    steps:
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@adc387859055a3361ce97cd8b835d79563269a3f # 2026.12.21.1
+        with:
+          token: ${{ github.token }}
+
+      - name: Update the cask
+        run: |
+          cd "$(brew --repository ajevans99/tap)"
+          Scripts/update.sh "$CASK"
+          git --no-pager diff
+
+      - name: Install it, check it, and uninstall it
+        run: |
+          cd "$(brew --repository ajevans99/tap)"
+          Scripts/check.sh "$CASK"
+
+      - name: Publish it
+        run: |
+          cd "$(brew --repository ajevans99/tap)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          app=$(sed -nE 's/^  name "(.+)"$/\1/p' "Casks/$CASK.rb")
+          version=$(sed -nE 's/^  version "(.+)"$/\1/p' "Casks/$CASK.rb")
+          git commit --quiet -m "Update $app to $version" "Casks/$CASK.rb"
+          git pull --quiet --rebase origin "$GITHUB_REF_NAME"
+          git push --quiet origin "HEAD:$GITHUB_REF_NAME"
+          echo "Updated $app to $version." >> "$GITHUB_STEP_SUMMARY"
